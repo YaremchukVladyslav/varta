@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "node/13661997633",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.3642416,
+          50.0406155
+        ]
+      },
+      "properties": {
+        "osm_id": "node/13661997633",
+        "name": "Бетонне укриття",
+        "category": "shelter"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/529059015",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.357230890295924,
+          50.03246875
+        ]
+      },
+      "properties": {
+        "osm_id": "way/529059015",
+        "name": "Укриття",
+        "category": "shelter"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1494555902",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.36820169966703,
+          50.0254602
+        ]
+      },
+      "properties": {
+        "osm_id": "way/1494555902",
+        "name": "Укриття",
+        "category": "shelter"
+      }
+    }
+  ]
+}

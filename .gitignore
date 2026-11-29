@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+*.tif
+*.tiff
+data/raw/
+data/smoke_test/
+data/processed/mock_aoi/
+docs/PROJECT_GUIDE_UA.md
+docs/VARTA_PROJECT_OVERVIEW_UA.md
+HACKATHON_MASTER_PLAN.md

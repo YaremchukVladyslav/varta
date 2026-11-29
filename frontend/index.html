@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Varta — Satellite Crisis Triage</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%2315181c'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' rx='1' stroke='%23ffffff' stroke-width='1.8'/%3E%3Cpath d='M4.5 7.5L8 11M16 13L19.5 16.5M6.5 5.5L9.5 8.5M14.5 15.5L17.5 18.5' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M8.5 15.5C6.8 17.2 6.8 19.8 8.5 21.5' stroke='%2338bdf8' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css?v=20" />
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden bg-[#111316] text-[#f4f4f5] select-none antialiased">
+
+  <!-- Top header -->
+  <header class="h-[52px] shrink-0 bg-[#111316] border-b border-white/[0.08] px-4 flex items-center justify-between gap-4 z-30">
+    <!-- Brand -->
+    <div class="flex items-center gap-2.5 shrink-0">
+      <div class="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.10] flex items-center justify-center">
+        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="9.5" y="9.5" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.8" />
+          <path d="M4.5 7.5L8 11M16 13L19.5 16.5M6.5 5.5L9.5 8.5M14.5 15.5L17.5 18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M8.5 15.5C6.8 17.2 6.8 19.8 8.5 21.5M11 18C10.2 18.8 10.2 20 11 20.8" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="flex items-baseline gap-2.5">
+        <span class="font-semibold tracking-wide text-[15px] text-white">VARTA</span>
+        <span class="hidden sm:inline text-[12px] text-[#8e95a2]">Satellite damage &amp; rescue triage</span>
+      </div>
+    </div>
+
+    <!-- Base map views -->
+    <nav class="flex items-center gap-0.5 bg-[#181b20] border border-white/[0.07] rounded-lg p-1 shrink-0" aria-label="Map view mode">
+      <button data-mode="triage" class="mode-btn active" title="High-resolution streets with 3D damaged buildings and priority markers">
+        Damage Map
+      </button>
+      <button data-mode="optical" class="mode-btn" title="Compare 2021 pre-strike vs 2022 post-strike Copernicus Sentinel-2 satellite imagery">
+        Satellite 2021 / 2022
+      </button>
+      <button data-mode="sar" class="mode-btn" title="Copernicus Sentinel-1 radar detects structural collapse through clouds, smoke, and night">
+        Radar <span class="text-[11px] opacity-65 font-normal hidden md:inline">(Through Clouds)</span>
+      </button>
+    </nav>
+
+    <!-- Help & tour -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btn-about" class="header-btn" title="How Varta works, data sources, and 10m screening scope">How it works</button>
+      <button id="btn-tour" class="header-btn header-btn-subtle" title="Quick 4-step guided walkthrough">Quick tour</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex min-h-0 overflow-hidden">
+
+    <!-- Left sidebar -->
+    <aside class="w-[332px] shrink-0 bg-[#15181c] border-r border-white/[0.08] flex flex-col min-h-0 z-20">
+
+      <!-- 1. Location Selector -->
+      <div class="px-3.5 pt-3 pb-2.5 border-b border-white/[0.07] space-y-2">
+        <div class="flex items-center justify-between text-[11.5px] text-[#8e95a2]">
+          <span class="font-medium">Location</span>
+          <span id="badge-cloud" class="tabular-nums">0% cloud · Sentinel-1/2</span>
+        </div>
+        <div id="aoi-switcher" class="grid grid-cols-2 gap-1.5"></div>
+      </div>
+
+      <!-- 2. Damage Summary -->
+      <div class="px-3.5 py-3 border-b border-white/[0.07] space-y-2.5">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="stat-card">
+            <div id="kpi-critical" class="text-[18px] font-semibold tabular-nums text-[#f87171] leading-none">—</div>
+            <div class="text-[11px] text-[#8e95a2] mt-1">Critical sites</div>
+          </div>
+          <div class="stat-card">
+            <div id="kpi-assessed" class="text-[18px] font-semibold tabular-nums text-white leading-none">—</div>
+            <div class="text-[11px] text-[#8e95a2] mt-1">Buildings</div>
+          </div>
+          <div class="stat-card">
+            <div id="kpi-people" class="text-[18px] font-semibold tabular-nums text-[#e4e4e7] leading-none">—</div>
+            <div class="text-[11px] text-[#8e95a2] mt-1">Est. affected</div>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <div id="severity-bar" class="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden flex gap-[1px]"></div>
+          <div id="severity-caption" class="flex justify-between text-[11px] text-[#8e95a2] tabular-nums">
+            <span>—</span>
+            <span>—</span>
+            <span>—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Category filter -->
+      <div class="px-3.5 py-2.5 border-b border-white/[0.07] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] font-medium text-[#d4d4d8]">Priority sites</span>
+          <span id="filter-count" class="text-[11px] text-[#8e95a2] tabular-nums">—</span>
+        </div>
+        <div id="filter-chips" class="grid grid-cols-4 gap-1 bg-[#111316] p-1 rounded-lg border border-white/[0.06]">
+          <button data-filter="all" class="filter-tab active">All</button>
+          <button data-filter="critical" class="filter-tab">Critical</button>
+          <button data-filter="infra" class="filter-tab">Infra</button>
+          <button data-filter="residential" class="filter-tab">Housing</button>
+        </div>
+      </div>
+
+      <!-- 4. Ranked Priority Sites List -->
+      <div class="flex-1 overflow-y-auto px-3 py-2 space-y-1 custom-scroll min-h-0">
+        <div id="top-targets-list" class="space-y-1"></div>
+      </div>
+
+      <!-- 5. Export actions -->
+      <div id="export-actions" class="p-3 border-t border-white/[0.08] bg-[#111316] space-y-1.5 shrink-0">
+        <button id="btn-download-pdf" class="w-full py-2 px-3 rounded-lg bg-white hover:bg-[#e4e4e7] text-[#111316] font-semibold text-[12.5px] flex items-center justify-center gap-2 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Download Situation Report (PDF)
+        </button>
+        <button id="btn-export-geojson" class="w-full py-1.5 px-3 rounded-lg bg-[#1c2026] hover:bg-[#252a32] border border-white/[0.08] text-[#d4d4d8] font-medium text-[12px] flex items-center justify-center gap-2 transition-colors">
+          Export GeoJSON for GIS
+        </button>
+      </div>
+    </aside>
+
+    <!-- CENTER MAP CANVAS -->
+    <main id="map-stage" class="flex-1 relative min-w-0 bg-[#0d0f12] overflow-hidden">
+      <div id="map-before" class="absolute inset-0 w-full h-full"></div>
+      <div id="map-after" class="absolute inset-0 w-full h-full"></div>
+
+      <!-- Before / After date labels -->
+      <div id="swiper-labels" class="map-right-shift-labels pointer-events-none absolute top-3.5 left-3.5 z-20 flex items-center justify-between transition-all duration-200">
+        <span id="label-before" class="px-2.5 py-1 rounded-md bg-[#111316]/90 border border-white/[0.12] text-[11.5px] font-medium text-[#d4d4d8] tabular-nums">
+          2021 · Before
+        </span>
+        <span id="label-after" class="px-2.5 py-1 rounded-md bg-[#111316]/90 border border-white/[0.16] text-[11.5px] font-medium text-white tabular-nums">
+          2022 · After
+        </span>
+      </div>
+
+      <!-- Map layer & zoom controls -->
+      <div id="map-right-tools" class="map-right-shift-tools absolute top-3.5 z-20 flex flex-col gap-1.5 transition-all duration-200">
+        <div class="bg-[#15181c]/95 border border-white/[0.10] rounded-lg p-1 flex flex-col gap-1">
+          <button id="toggle-split" class="map-tool-btn active" title="Toggle Before / After comparison slider in any view">Split</button>
+          <button id="btn-3d" class="map-tool-btn active" title="Toggle 3D building perspective">3D</button>
+          <div class="h-[1px] bg-white/[0.08] my-0.5"></div>
+          <button id="toggle-heatmap" class="map-tool-btn active" title="Overlay multi-sensor damage heatmap on any view">Heatmap</button>
+          <button id="toggle-buildings" class="map-tool-btn active" title="Show/hide building footprints">Bldgs</button>
+          <button id="toggle-shelters" class="map-tool-btn active" title="Show/hide emergency shelters">Shelters</button>
+        </div>
+        <div class="bg-[#15181c]/95 border border-white/[0.10] rounded-lg p-1 flex flex-col gap-1 items-center">
+          <button id="btn-zoom-in" class="map-icon-btn" title="Zoom in">+</button>
+          <button id="btn-zoom-out" class="map-icon-btn" title="Zoom out">&minus;</button>
+          <button id="btn-reset-view" class="map-icon-btn" title="Reset view to city">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Comparison slider -->
+      <div id="swiper-handle" class="absolute top-0 bottom-0 z-[15] flex items-center justify-center cursor-ew-resize" style="left: 34%;" title="Drag left or right to compare Before vs After">
+        <div class="w-[1.5px] h-full bg-white/90"></div>
+        <div class="absolute w-8 h-8 rounded-full bg-[#15181c] border border-white/80 flex items-center justify-center text-white shadow-md hover:scale-105 transition-transform">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 8l-3 4 3 4M15 8l3 4-3 4" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Map legend -->
+      <div class="pointer-events-none absolute bottom-3.5 left-3.5 z-20 bg-[#15181c]/95 border border-white/[0.10] rounded-lg px-3 py-1.5 flex items-center gap-3.5 text-[11.5px] text-[#d4d4d8]">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#ef4444]"></span>Critical</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#f97316]"></span>High</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#eab308]"></span>Moderate</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#64748b]"></span>Intact</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>Shelter</span>
+      </div>
+
+      <!-- Active Data Layer Caption & Attribution (Outside clipped map so slider never slices it) -->
+      <div class="map-right-shift-tools pointer-events-none absolute bottom-3.5 z-20 flex flex-col items-end gap-1.5 transition-all duration-200">
+        <span id="mode-res-badge" class="px-2.5 py-1 rounded-md bg-[#15181c]/92 border border-white/[0.09] text-[11px] leading-tight text-[#a1a1aa] whitespace-nowrap">
+          3D Damage Overview · Copernicus Sentinel-1 &amp; 2
+        </span>
+        <span class="px-2.5 py-0.5 rounded bg-[#111316]/85 border border-white/[0.06] text-[10px] leading-tight text-[#8e95a2] whitespace-nowrap">
+          MapLibre · &copy; Esri, Maxar · &copy; OpenStreetMap · Copernicus Sentinel-1/2
+        </span>
+      </div>
+
+      <!-- Initial hint -->
+      <div id="map-hint" class="absolute bottom-[74px] left-1/2 -translate-x-1/2 z-20 bg-[#15181c]/95 border border-white/[0.14] rounded-full px-4 py-1.5 text-[12px] text-[#e4e4e7] flex items-center gap-2.5 whitespace-nowrap shadow-lg transition-opacity duration-200">
+        <span>Drag the slider to compare before &amp; after, or click any numbered site <strong>1–5</strong></span>
+        <button id="btn-dismiss-hint" class="text-[#8e95a2] hover:text-white leading-none text-sm" aria-label="Dismiss">&times;</button>
+      </div>
+
+      <!-- Building detail drawer -->
+      <aside id="detail-panel" class="absolute top-0 right-0 bottom-0 w-[356px] z-30 bg-[#15181c] border-l border-white/[0.09] flex flex-col overflow-hidden translate-x-full pointer-events-none transition-transform duration-200">
+        <!-- Drawer Header -->
+        <div class="p-4 border-b border-white/[0.08] flex items-start justify-between gap-3 bg-[#111316]">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 mb-1.5">
+              <span id="det-tier-badge" class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md border">Critical</span>
+              <span id="det-sensor-badge" class="text-[10.5px] font-medium px-2 py-0.5 rounded-md border">Radar + Optical</span>
+            </div>
+            <h2 id="det-name" class="text-[15px] font-semibold text-white leading-snug break-words">—</h2>
+            <div id="det-category" class="text-[12px] text-[#8e95a2] mt-0.5">—</div>
+          </div>
+          <button id="btn-close-detail" class="p-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.10] text-[#a1a1aa] hover:text-white shrink-0 transition-colors" title="Close (Esc)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Drawer Content -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 custom-scroll">
+          <!-- Priority Score Card -->
+          <div class="bg-[#1c2026] border border-white/[0.07] rounded-xl p-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="relative w-12 h-12 flex items-center justify-center shrink-0">
+                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 56 56">
+                  <circle cx="28" cy="28" r="23" stroke="rgba(255,255,255,0.08)" stroke-width="5" fill="none" />
+                  <circle id="det-rts-ring" cx="28" cy="28" r="23" stroke="#ef4444" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="144.5" stroke-dashoffset="30" />
+                </svg>
+                <span id="det-rts" class="absolute text-[16px] font-bold tabular-nums text-white">0</span>
+              </div>
+              <div>
+                <div class="text-[12px] font-medium text-white">Triage priority score</div>
+                <div id="det-confidence" class="text-[11.5px] text-[#8e95a2] mt-0.5">Confidence: —</div>
+                <div class="text-[11px] text-[#71717a] mt-0.5 tabular-nums">Footprint: <span id="det-area">—</span></div>
+              </div>
+            </div>
+            <div class="text-right space-y-1 text-[11.5px] tabular-nums">
+              <div class="text-[#d4d4d8] cursor-help border-b border-dotted border-white/25 inline-block" title="Sentinel-1 radar change in decibels: large shifts (>3 dB) indicate collapsed walls, roof loss, or debris even under cloud cover.">
+                Radar: <span id="det-sar-db" class="font-semibold text-white">—</span>
+              </div>
+              <br />
+              <div class="text-[#d4d4d8] cursor-help border-b border-dotted border-white/25 inline-block" title="Sentinel-2 burn/damage index (dNBR): values above +0.15 confirm fire damage, roof charring, or heavy debris.">
+                Burn idx: <span id="det-dnbr" class="font-semibold text-white">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Why Prioritized (Plain language bars) -->
+          <div class="space-y-2.5">
+            <div class="text-[12px] font-medium text-[#d4d4d8]">Why this site is prioritized</div>
+            <div id="det-xai-bars" class="space-y-2"></div>
+          </div>
+
+          <!-- Human Impact Grid -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-[#1c2026] border border-white/[0.06] rounded-lg p-2.5 text-center">
+              <div id="det-pop-served" class="text-[14px] font-semibold tabular-nums text-white">—</div>
+              <div class="text-[10.5px] text-[#8e95a2] mt-0.5">People in zone</div>
+            </div>
+            <div class="bg-[#1c2026] border border-white/[0.06] rounded-lg p-2.5 text-center">
+              <div id="det-est-people" class="text-[14px] font-semibold tabular-nums text-white">—</div>
+              <div class="text-[10.5px] text-[#8e95a2] mt-0.5">Est. residents</div>
+            </div>
+            <div class="bg-[#1c2026] border border-white/[0.06] rounded-lg p-2.5 text-center">
+              <div id="det-repair" class="text-[14px] font-semibold tabular-nums text-white">—</div>
+              <div class="text-[10.5px] text-[#8e95a2] mt-0.5">Repair effort</div>
+            </div>
+          </div>
+
+          <!-- Assessment summary & recommended action -->
+          <div class="space-y-2.5">
+            <div class="bg-[#1c2026] border border-white/[0.06] rounded-lg p-3">
+              <div class="text-[11px] font-medium text-[#8e95a2] mb-1">Satellite assessment</div>
+              <p id="det-why" class="text-[12px] text-[#e4e4e7] leading-relaxed">—</p>
+            </div>
+            <div class="bg-[#1c2026] border border-white/[0.10] rounded-lg p-3">
+              <div class="text-[11px] font-medium text-white mb-1">Recommended field action</div>
+              <p id="det-action" class="text-[12px] text-[#d4d4d8] leading-relaxed">—</p>
+            </div>
+          </div>
+
+          <!-- Nearest Shelter & Galileo Coordinates -->
+          <div class="bg-[#1c2026] border border-white/[0.07] rounded-lg p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11.5px] font-medium text-[#34d399]">Nearest shelter</span>
+              <span id="det-shelter-dist" class="text-[12px] font-semibold tabular-nums text-[#34d399]">— m</span>
+            </div>
+            <div id="det-shelter-name" class="text-[12.5px] text-white font-medium">—</div>
+            <button id="btn-copy-galileo" class="w-full py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.10] text-white text-[12px] font-medium flex items-center justify-center gap-2 transition-colors">
+              <svg class="w-3.5 h-3.5 text-[#34d399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>Copy Galileo / GPS coordinates</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- HOW IT WORKS MODAL -->
+  <div id="about-modal" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4">
+    <div class="bg-[#15181c] border border-white/[0.12] rounded-xl max-w-2xl w-full overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 bg-[#111316] border-b border-white/[0.08] flex items-center justify-between">
+        <div>
+          <h3 class="text-[15px] font-semibold text-white">How Varta works</h3>
+          <p class="text-[12px] text-[#8e95a2]">EU Space crisis response &amp; civil resilience · Copernicus Sentinel-1, Sentinel-2 &amp; Galileo</p>
+        </div>
+        <button id="btn-close-about" class="p-1.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-[#a1a1aa] hover:text-white text-sm leading-none px-2.5">&times;</button>
+      </div>
+      <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5 text-[12.5px] text-[#d4d4d8] leading-relaxed">
+        <div class="bg-[#1c2026] border border-white/[0.07] rounded-lg p-3.5 space-y-1.5">
+          <div class="font-semibold text-white">1. Purpose</div>
+          <p>After strikes, floods, or wildfires, smoke and clouds often blind optical satellites while emergency teams need immediate priorities. Varta ranks damaged buildings from 0 to 100 so responders know where to go first.</p>
+        </div>
+        <div class="bg-[#1c2026] border border-white/[0.07] rounded-lg p-3.5 space-y-1.5">
+          <div class="font-semibold text-white">2. Multi-sensor fusion</div>
+          <p><strong>Sentinel-1 radar</strong> detects structural collapse day or night through clouds. <strong>Sentinel-2 optical</strong> verifies fire and roof damage when skies are clear. <strong>OpenStreetMap</strong> identifies hospitals, schools, utilities, and housing.</p>
+        </div>
+        <div class="bg-[#1c2026] border border-white/[0.07] rounded-lg p-3.5 space-y-1.5">
+          <div class="font-semibold text-white">3. Honest 10m screening scope</div>
+          <p>Free Copernicus imagery is 10m per pixel—built for fast regional triage in the first hours to guide drones and field crews, complementing costly commercial sub-meter imagery. Farmland noise is masked out around building footprints.</p>
+        </div>
+        <div class="bg-[#1c2026] border border-white/[0.07] rounded-lg p-3.5 space-y-1.5">
+          <div class="font-semibold text-white">4. Active Copernicus scenes</div>
+          <div id="sources-content" class="text-[11.5px] text-[#a1a1aa] space-y-1 break-all tabular-nums"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-STEP GUIDED TOUR POPOVER -->
+  <div id="tour-backdrop" class="fixed inset-0 z-40 bg-black/40 hidden pointer-events-none"></div>
+  <div id="tour-popover" class="fixed z-50 w-[310px] bg-[#15181c] border border-white/25 rounded-xl p-4 shadow-2xl hidden">
+    <div class="flex items-center justify-between mb-1.5">
+      <span id="tour-step-badge" class="text-[11px] font-medium text-[#a1a1aa]">Step 1 of 4</span>
+      <button id="tour-skip" class="text-[11.5px] text-[#8e95a2] hover:text-white">Close</button>
+    </div>
+    <h4 id="tour-title" class="text-[13.5px] font-semibold text-white mb-1">—</h4>
+    <p id="tour-body" class="text-[12px] text-[#d4d4d8] leading-relaxed mb-3.5">—</p>
+    <div class="flex items-center justify-between">
+      <button id="tour-prev" class="px-3 py-1.5 rounded-lg bg-[#1c2026] hover:bg-[#252a32] border border-white/[0.08] text-[12px] text-[#d4d4d8]">Back</button>
+      <button id="tour-next" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#e4e4e7] text-[12px] font-semibold text-[#111316]">Next</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#181b20] border border-white/[0.14] text-white text-[12px] font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script type="module" src="/js/app.js?v=20"></script>
+</body>
+</html>

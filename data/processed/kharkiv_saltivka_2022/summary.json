@@ -1,0 +1,66 @@
+{
+  "id": "kharkiv_saltivka_2022",
+  "name": "Харків — Північна Салтівка",
+  "region": "Kharkiv Oblast, Ukraine",
+  "bounds": [
+    [
+      36.34,
+      50.022
+    ],
+    [
+      36.39,
+      50.052
+    ]
+  ],
+  "center": [
+    36.365,
+    50.037
+  ],
+  "zoom": 14.3,
+  "before_period": "2021-06-25 (S2) / 2021-04-16..2021-04-28 (S1)",
+  "after_period": "2022-05-06 (S2) / 2022-04-17..2022-05-11 (S1)",
+  "is_live": false,
+  "is_mock": false,
+  "processing_seconds": 64.9,
+  "kpis": {
+    "total_buildings": 1624,
+    "critical_count": 19,
+    "high_count": 151,
+    "moderate_count": 467,
+    "estimated_affected_people": 29574,
+    "max_pop_without_services": 106065,
+    "cloud_cover_after_pct": 0.0,
+    "dominant_mode": "SAR + Optics Verified"
+  },
+  "sources": {
+    "sentinel1_before_id": "S1B_IW_GRDH_1SDV_20210416T152040_20210416T152105_026494_0329C3_rtc",
+    "sentinel1_before_ids": [
+      "S1B_IW_GRDH_1SDV_20210416T152040_20210416T152105_026494_0329C3_rtc",
+      "S1A_IW_GRDH_1SDV_20210422T152106_20210422T152131_037565_046E1D_rtc",
+      "S1B_IW_GRDH_1SDV_20210428T152040_20210428T152105_026669_032F60_rtc"
+    ],
+    "sentinel1_after_id": "S1A_IW_GRDH_1SDV_20220511T152112_20220511T152137_043165_0527B7_rtc",
+    "sentinel1_after_ids": [
+      "S1A_IW_GRDH_1SDV_20220417T152111_20220417T152136_042815_051C37_rtc",
+      "S1A_IW_GRDH_1SDV_20220429T152112_20220429T152137_042990_0521F2_rtc",
+      "S1A_IW_GRDH_1SDV_20220511T152112_20220511T152137_043165_0527B7_rtc"
+    ],
+    "sentinel1_orbit_state": "ascending",
+    "sentinel1_relative_orbit": 43,
+    "sentinel2_before_id": "S2A_MSIL2A_20210625T083601_R064_T37UCR_20210626T040136",
+    "sentinel2_before_date": "2021-06-25",
+    "sentinel2_before_cloud_pct": 0.06,
+    "sentinel2_after_id": "S2B_MSIL2A_20220506T083559_R064_T37UCR_20240612T225239",
+    "sentinel2_after_date": "2022-05-06",
+    "sentinel2_after_cloud_pct": 0.0,
+    "osm_timestamp": "2026-11-28T12:40:08Z",
+    "osm_critical_infra_count": 102,
+    "osm_shelters_count": 3
+  },
+  "overlays": {
+    "before_rgb": "/static/data/kharkiv_saltivka_2022/overlays/before_rgb.png",
+    "after_rgb": "/static/data/kharkiv_saltivka_2022/overlays/after_rgb.png",
+    "sar_change": "/static/data/kharkiv_saltivka_2022/overlays/sar_change.png",
+    "fusion_heatmap": "/static/data/kharkiv_saltivka_2022/overlays/fusion_heatmap.png"
+  }
+}

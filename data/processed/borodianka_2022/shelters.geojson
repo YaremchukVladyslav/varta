@@ -1,0 +1,37 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/361009430",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.93489135270204,
+          50.64410675
+        ]
+      },
+      "properties": {
+        "osm_id": "way/361009430",
+        "name": "Укриття",
+        "category": "shelter"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/645892242",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.942723911353717,
+          50.64677275
+        ]
+      },
+      "properties": {
+        "osm_id": "way/645892242",
+        "name": "Школа №1",
+        "category": "shelter"
+      }
+    }
+  ]
+}

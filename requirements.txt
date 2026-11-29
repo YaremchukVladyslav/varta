@@ -1,0 +1,25 @@
+# Core API & Web
+fastapi>=0.115.0,<1.0
+uvicorn[standard]>=0.32.0,<1.0
+pydantic>=2.9.0,<3.0
+requests>=2.32.0,<3.0
+
+# Scientific & Geospatial (all ship prebuilt binary wheels on Windows & Linux)
+numpy>=1.26.4,<2.3
+scipy>=1.13.0,<2.0
+pandas>=2.2.0,<3.0
+shapely>=2.0.6,<3.0
+pyproj>=3.6.1,<4.0
+pyogrio>=0.10.0,<1.0
+geopandas>=1.0.1,<2.0
+rasterio>=1.4.2,<2.0
+
+# Copernicus / STAC access
+pystac-client>=0.8.3,<1.0
+planetary-computer>=1.0.0,<2.0
+
+# Raster visualization & PDF Situation Report
+Pillow>=10.4.0,<12.0
+matplotlib>=3.9.0,<4.0
+reportlab>=4.2.5,<5.0
+
