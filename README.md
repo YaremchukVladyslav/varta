@@ -158,3 +158,18 @@ python -m pipeline.run_analysis --aoi kharkiv_saltivka_2022
   1. District-level pilot deployment for high-density infrastructure zones in **Kyiv** (Sviatoshynskyi and Solomianskyi districts).
   2. Hybrid dispatcher mode combining immediate manual strike-point `cKDTree` impact estimation with automated post-overpass satellite verification.
   3. Commercial sub-meter SAR integration (e.g., ICEYE via STAC) in a **Tip & Cue** workflow triggered on high-RTS clusters, paired with official municipal shelter and damaged-property registries.
+ 
+
+## 👨‍💻 Team — R&D CIT KAI
+
+Developed by the **Student Research Society of the Department of Computer Information Technologies**, Faculty of Computer Science and Technology, **NU KAI** (Ukraine).
+
+- **Mykola Kravchenko** [@nic_k] — Team Owner
+- **Vladyslav Yaremchuk** [@yaremchuk_vladyslav]
+- **Egor Serdiuk** [@\_ehor\_]
+
+---
+
+## 📄 License
+
+Distributed under the MIT License. See `LICENSE` for more information.
